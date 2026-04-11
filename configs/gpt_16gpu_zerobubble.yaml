@@ -1,0 +1,40 @@
+# GPT 16-GPU (4节点) - ZeroBubble 调度器
+#
+# 架构: 4 节点 × 4 GPU = 16 个 stage
+# 调度器: ZeroBubble (ZB-H1)
+#
+# 使用方法:
+#   srun --nodes=4 ... pipeline_runner.py --config configs/gpt_16gpu_zerobubble.yaml
+
+model:
+  name: gpt
+  hidden_size: 2048
+  num_layers: 32
+  num_heads: 16
+  sequence_length: 128
+  vocab_size: -1
+  extra:
+    head_size: 32
+    ff_low_rank: null
+    dropout: 0.1
+
+dataset:
+  name: code_search_net
+  batch_size: 64
+  num_workers: 0
+  extra: {}
+
+training:
+  learning_rate: 0.0001
+  epochs: 2
+  num_microbatches: 16    # 4节点更多 stage，增加 microbatch 充分利用 B/W 分离
+  gradient_accumulation: 1
+  max_iterations: -1
+  profile_iteration: 20
+  exit_after_profile: true
+
+parallel:
+  model_parallel_size: 16  # 16 个 stage (4节点 × 4 GPU)
+  data_parallel_size: 1
+  scheduler: zerobubble
+  use_orion_scheduler: false

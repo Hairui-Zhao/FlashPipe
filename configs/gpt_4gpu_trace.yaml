@@ -1,0 +1,36 @@
+# Trace 采集专用配置 - 4 GPU 单节点
+# 五种调度器使用同一配置，仅通过 --scheduler 参数切换
+# 模型规模适中，确保不 OOM 且 trace 有足够的计算量
+
+model:
+  name: gpt
+  hidden_size: 2048
+  num_layers: 16          # 4 stages × 4 layers
+  num_heads: 16           # head_size = 128
+  sequence_length: 128
+  vocab_size: -1
+  extra:
+    head_size: 128
+    ff_low_rank: null
+    dropout: 0.1
+
+dataset:
+  name: code_search_net
+  batch_size: 32          # Hanayo 需要: 32 / (2×4) = 4 per micro-batch ✓
+  num_workers: 0
+  extra: {}
+
+training:
+  learning_rate: 0.0001
+  epochs: 2
+  num_microbatches: 4
+  gradient_accumulation: 1
+  max_iterations: -1
+  profile_iteration: 20   # 第 20 次迭代采集 trace
+  exit_after_profile: true
+
+parallel:
+  model_parallel_size: 4
+  data_parallel_size: 1
+  scheduler: naive         # 通过 CLI --scheduler 覆盖
+  use_orion_scheduler: false

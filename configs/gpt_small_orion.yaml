@@ -1,0 +1,35 @@
+# GPT Small 配置 - 启用 Orion 调度器
+# 用于测试 Orion 多优先级调度
+
+model:
+  name: gpt
+  hidden_size: 2048
+  num_layers: 16
+  num_heads: 4
+  sequence_length: 128
+  vocab_size: -1
+  extra:
+    head_size: 512
+    ff_low_rank: null
+    dropout: 0.1
+
+dataset:
+  name: code_search_net
+  batch_size: 32
+  num_workers: 0
+  extra: {}
+
+training:
+  learning_rate: 0.0001
+  epochs: 2
+  num_microbatches: 8
+  gradient_accumulation: 1
+  max_iterations: -1
+  profile_iteration: 100
+  exit_after_profile: true
+
+parallel:
+  model_parallel_size: 4
+  data_parallel_size: 1
+  scheduler: async_threaded  # Orion 调度器配合异步多线程调度
+  use_orion_scheduler: true

@@ -1,0 +1,48 @@
+# LLaMA 8-GPU (2节点) - ZeroBubble 调度器
+#
+# 架构: 2 节点 × 4 GPU = 8 个 stage
+# 调度器: ZeroBubble (ZB-H1)
+#
+# 注意:
+#   - ZeroBubble 需要将 nn.Linear 替换为 BubbleLinear
+#   - 通过 convert_to_bubble_model() 自动转换
+#
+# 层分配: 1 em_tokn + 16 decoder + ln + lm_head = 19 层
+#   8 stages → 每 stage 约 2-3 层
+#
+# 使用方法:
+#   sbatch submit_2nodes_all.sh configs/llama_8gpu_zerobubble.yaml
+
+model:
+  name: llama
+  hidden_size: 2048
+  num_layers: 16
+  num_heads: 8
+  sequence_length: 128
+  vocab_size: -1
+  extra:
+    num_kv_heads: 8       # 等于 num_heads = 标准 MHA
+    intermediate_size: 1376  # ≈ 2/3 * 4 * 512, 取 32 的倍数
+    rms_norm_eps: 1.0e-5
+    rope_theta: 10000.0
+
+dataset:
+  name: code_search_net
+  batch_size: 64
+  num_workers: 0
+  extra: {}
+
+training:
+  learning_rate: 0.0001
+  epochs: 2
+  num_microbatches: 8     # ZeroBubble 建议 num_microbatches >= num_stages
+  gradient_accumulation: 1
+  max_iterations: -1
+  profile_iteration: 20
+  exit_after_profile: true
+
+parallel:
+  model_parallel_size: 8  # 8 个 stage (2节点 × 4 GPU)
+  data_parallel_size: 1
+  scheduler: zerobubble
+  use_orion_scheduler: false

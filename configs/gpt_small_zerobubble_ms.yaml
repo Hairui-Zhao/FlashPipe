@@ -1,0 +1,36 @@
+# GPT Small 配置 - 使用 ZeroBubble Multi-Stream 调度器
+# 单节点 4 GPU，F/B 双流并发 + 方向分离 P2P 通信组
+# 运行后查看 profiler_zerobubble_ms/ 目录下的 trace 文件
+
+model:
+  name: gpt
+  hidden_size: 2048
+  num_layers: 16
+  num_heads: 4
+  sequence_length: 128
+  vocab_size: -1
+  extra:
+    head_size: 512
+    ff_low_rank: null
+    dropout: 0.1
+
+dataset:
+  name: code_search_net
+  batch_size: 32
+  num_workers: 0
+  extra: {}
+
+training:
+  learning_rate: 0.0001
+  epochs: 2
+  num_microbatches: 8
+  gradient_accumulation: 1
+  max_iterations: -1
+  profile_iteration: 20
+  exit_after_profile: true
+
+parallel:
+  model_parallel_size: 4
+  data_parallel_size: 1
+  scheduler: zerobubble_ms
+  use_orion_scheduler: false

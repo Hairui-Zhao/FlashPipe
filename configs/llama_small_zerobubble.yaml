@@ -1,0 +1,41 @@
+# LLaMA Small - ZeroBubble 调度器
+#
+# 用于快速测试的小规模配置
+# 4 GPU Pipeline
+#
+# 使用方法:
+#   torchrun --nproc_per_node=4 --master_port=29500 pipeline_runner.py --config configs/llama_small_zerobubble.yaml
+
+model:
+  name: llama
+  hidden_size: 2048
+  num_layers: 16
+  num_heads: 8
+  sequence_length: 128
+  vocab_size: -1          # 从数据集获取
+  extra:
+    num_kv_heads: 8       # 等于 num_heads = 标准 MHA
+    intermediate_size: 1376  # ≈ 2/3 * 4 * 512, 取 32 的倍数
+    rms_norm_eps: 1.0e-5
+    rope_theta: 10000.0
+
+dataset:
+  name: code_search_net
+  batch_size: 64
+  num_workers: 0
+  extra: {}
+
+training:
+  learning_rate: 0.0001
+  epochs: 2
+  num_microbatches: 4     # ZeroBubble 建议 num_microbatches >= num_stages
+  gradient_accumulation: 1
+  max_iterations: -1
+  profile_iteration: 20
+  exit_after_profile: true
+
+parallel:
+  model_parallel_size: 4  # 4 个 stage
+  data_parallel_size: 1
+  scheduler: zerobubble
+  use_orion_scheduler: false

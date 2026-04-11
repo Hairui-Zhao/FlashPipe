@@ -1,0 +1,35 @@
+# Trace 采集配置 - 8 GPU (2节点) - seq=128 bs=16
+# 对应表格中 gpt/8GPU/seq128/bs16 那一行
+
+model:
+  name: gpt
+  hidden_size: 2048
+  num_layers: 32          # 8 stages × 4 layers
+  num_heads: 16
+  sequence_length: 128
+  vocab_size: -1
+  extra:
+    head_size: 128
+    ff_low_rank: null
+    dropout: 0.1
+
+dataset:
+  name: code_search_net
+  batch_size: 16
+  num_workers: 0
+  extra: {}
+
+training:
+  learning_rate: 0.0001
+  epochs: 2
+  num_microbatches: 2
+  gradient_accumulation: 1
+  max_iterations: -1
+  profile_iteration: 20
+  exit_after_profile: true
+
+parallel:
+  model_parallel_size: 8
+  data_parallel_size: 1
+  scheduler: naive
+  use_orion_scheduler: false
